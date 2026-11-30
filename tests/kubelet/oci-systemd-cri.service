@@ -1,0 +1,13 @@
+[Unit]
+Description=Kubernetes CRI for OCI on systemd
+After=network-online.target
+Wants=network-online.target
+Before=kubelet.service
+
+[Service]
+ExecStart=/usr/local/bin/oci-systemd-cri
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

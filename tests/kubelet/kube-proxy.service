@@ -1,0 +1,12 @@
+[Unit]
+Description=Upstream kube-proxy for the OCI on systemd kubeadm experiment
+After=network-online.target kubelet.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/kube-proxy --kubeconfig=/etc/kubernetes/kube-proxy.conf --proxy-mode=iptables
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

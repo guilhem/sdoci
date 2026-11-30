@@ -1,0 +1,31 @@
+original_boot_id=bdac13b7-1ce9-41a3-814e-40d41c6ce577
+observed_boot_id=cacd71f4-a322-4ff8-bfec-0724c56e65da
+Node	kube-oci261-lab	e8d479e3-892f-4ccd-bc78-e0558512ebd7
+Service	kubernetes	7df007e2-eb2b-43d6-982d-c9a233100419
+Deployment	coredns	7a05ba46-e9b6-4d42-84fb-fe033088c997
+Service	kube-dns	6aac453e-c9a3-498f-863a-0ebea48ecc26
+4bc890165fe5443fde8fa28bfb9967151c720b47a2d3996eb9fa8ebf3f97dce1  /usr/local/bin/systemd-runner-cri
+11b39f9a62bfbd46332305436a5d0cf635b29cf867a36d7953c6ace66e12cab3  /usr/local/libexec/systemd-runner-init
+v1.36.6
+ok
+node/kube-oci261-lab condition met
+pod/kube-apiserver-kube-oci261-lab condition met
+pod/kube-controller-manager-kube-oci261-lab condition met
+pod/kube-scheduler-kube-oci261-lab condition met
+pod/etcd-kube-oci261-lab condition met
+deployment "coredns" successfully rolled out
+deployment.apps/backend created
+service/backend created
+pod/client created
+pod/client condition met
+deployment "backend" successfully rolled out
+wget: bad address 'backend.runner-check-c5dk7.svc.cluster.local'
+command terminated with exit code 1
+wget: bad address 'backend.runner-check-c5dk7.svc.cluster.local'
+command terminated with exit code 1
+wget: bad address 'backend.runner-check-c5dk7.svc.cluster.local'
+command terminated with exit code 1
+wget: bad address 'backend.runner-check-c5dk7.svc.cluster.local'
+command terminated with exit code 1
+pod "backend-546f58d8cd-n9rgg" deleted from runner-check-c5dk7 namespace
+PASS kubeadm control plane, CRI, Pod IP, Service DNS, streaming stdin, port forwarding, Deployment replacement (backend-546f58d8cd-n9rgg -> backend-546f58d8cd-8vl6d)

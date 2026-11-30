@@ -1,0 +1,18 @@
+34154ed32aa7bc397ce6dfd5fe1f91746b7c1faad49781a43d608fdab3467727  /usr/local/bin/systemd-runner-cri
+52223ab398cd5719ad319325f05308e016446d5b25d886f5cb41a9dee813bc84  /usr/local/libexec/systemd-runner-init
+true
+v1.36.6
+ok
+node/kube-oci261-lab condition met
+pod/kube-apiserver-kube-oci261-lab condition met
+pod/kube-controller-manager-kube-oci261-lab condition met
+pod/kube-scheduler-kube-oci261-lab condition met
+pod/etcd-kube-oci261-lab condition met
+deployment "coredns" successfully rolled out
+deployment.apps/backend created
+service/backend created
+pod/client created
+pod/client condition met
+deployment "backend" successfully rolled out
+pod "backend-546f58d8cd-xlm6p" deleted from runner-check-vkl7c namespace
+PASS kubeadm control plane, CRI, Pod IP, Service DNS, streaming stdin, port forwarding, Deployment replacement (backend-546f58d8cd-xlm6p -> backend-546f58d8cd-hjknj)
