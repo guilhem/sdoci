@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-To add the private crate to another Cargo project, set `SDOCI_REV` to the full commit SHA from `git rev-parse HEAD` in this checkout. In the consuming project, run the command below with Git credentials for the repository. Build and install `sdoci-init` from that same revision on each node. [Runtime API and configuration](src/lib.rs)
+To add the crate to another Cargo project, set `SDOCI_REV` to the full commit SHA from `git rev-parse HEAD` in this checkout. Run the command below in the consuming project. Build and install `sdoci-init` from that same revision on each node. [Runtime API and configuration](src/lib.rs)
 
 ```sh
 cargo add sdoci --git https://github.com/guilhem/sdoci.git --rev "$SDOCI_REV"
@@ -72,7 +72,7 @@ cargo add sdoci --git https://github.com/guilhem/sdoci.git --rev "$SDOCI_REV"
 
 ## Connect Kubernetes
 
-The optional `cri-sdoci` adapter exposes CRI v1 runtime and image services on `/run/systemd-runner/cri.sock`. Its private repository includes the systemd unit, kubelet setup and kubeadm tests. The tested profile covers isolated Pods and host networking. Privileged Pods, shared Pod PID namespaces, device passthrough and custom seccomp profiles are outside its scope. [Kubernetes adapter and test guide](https://github.com/guilhem/cri-sdoci)
+The optional `cri-sdoci` adapter exposes CRI v1 runtime and image services on `/run/systemd-runner/cri.sock`. The adapter repository includes the systemd unit, kubelet setup and kubeadm tests. The tested profile covers isolated Pods and host networking. Privileged Pods, shared Pod PID namespaces, device passthrough and custom seccomp profiles are outside its scope. [Kubernetes adapter and test guide](https://github.com/guilhem/cri-sdoci)
 
 ## Verify behavior and resource use
 
@@ -87,4 +87,4 @@ sudo bash tests/probe-direct.sh cleanup
 
 For registry authentication, install `docker-registry`, `apache2-utils`, `openssl` and `curl`, then run `sudo bash tests/probe-auth.sh`. It starts a temporary loopback TLS registry and checks that only the authenticated pull succeeds. [Direct test fixtures](tests)
 
-The original VM study recorded these probes and measured two standalone containers separately from a full Rūsternetes cluster. Its report gives the workload, reference guest, memory accounting and CPU cost for each comparison. [Recorded runtime probes](https://github.com/guilhem/kubernetes-single-node/blob/0ef400e1531cabd705a95a5422a0570f7ef1c2be/results/systemd/direct-validation.txt) · [Memory results and method](https://github.com/guilhem/kubernetes-single-node/blob/0ef400e1531cabd705a95a5422a0570f7ef1c2be/results/systemd/RESULTS.md)
+The original VM study recorded these probes and measured two standalone containers separately from a full Rūsternetes cluster. Its report gives the workload, reference guest, memory accounting and CPU cost for each comparison. Both links require access to the single-node lab repository. [Recorded runtime probes](https://github.com/guilhem/kubernetes-single-node/blob/0ef400e1531cabd705a95a5422a0570f7ef1c2be/results/systemd/direct-validation.txt) · [Memory results and method](https://github.com/guilhem/kubernetes-single-node/blob/0ef400e1531cabd705a95a5422a0570f7ef1c2be/results/systemd/RESULTS.md)
