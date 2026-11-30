@@ -161,17 +161,18 @@ impl Runtime {
         let directory = self.container_dir(id)?;
         let stack = directory.join("root.mstack");
         fs::create_dir_all(&stack)?;
-        let base = self.image_dir(&container.image_ref)?.join("bundle/rootfs");
+        let bundle = self.image_dir(&container.image_ref)?.join("bundle");
+        let base = bundle.join("rootfs");
         let lower = stack.join("layer@0");
         if !lower.is_symlink() {
             std::os::unix::fs::symlink(&base, lower)?;
         }
         // A single lower would let systemd bind the image directory directly.
         fs::create_dir_all(stack.join("rw"))?;
-        let process = self.image_process(&container.image_ref)?;
+        let process = images::bundle_process(&bundle)?;
         let mut command = if spec.command.is_empty() {
             if spec.args.is_empty() {
-                process.args.clone()
+                process.args().clone().unwrap_or_default()
             } else {
                 self.image_entrypoint(&container.image_ref)?
             }
@@ -184,7 +185,9 @@ impl Runtime {
             "container has no command"
         );
         let mut env: HashMap<_, _> = process
-            .env
+            .env()
+            .as_deref()
+            .unwrap_or_default()
             .iter()
             .filter_map(|s| s.split_once('='))
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
@@ -215,9 +218,9 @@ impl Runtime {
         let token = format!("{:032x}", u128::from_ne_bytes(entropy));
         let executable = format!("/.sdcr-{token}-init");
         let launch_config = format!("/.sdcr-{token}-spec");
-        let uid = spec.uid.unwrap_or(process.user.uid);
-        let mut groups = if uid == process.user.uid {
-            process.user.groups
+        let uid = spec.uid.unwrap_or(process.user().uid());
+        let mut groups = if uid == process.user().uid() {
+            process.user().additional_gids().clone().unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -231,7 +234,7 @@ impl Runtime {
         let permitted = if spec.drop_all_caps { ambient } else { caps };
         let credentials = process::Credentials {
             uid,
-            gid: spec.gid.unwrap_or(process.user.gid),
+            gid: spec.gid.unwrap_or(process.user().gid()),
             groups,
             permitted,
             ambient,
@@ -243,7 +246,10 @@ impl Runtime {
             &process::Launch {
                 command,
                 env,
-                working_dir: spec.working_dir.clone().unwrap_or(process.cwd),
+                working_dir: spec
+                    .working_dir
+                    .clone()
+                    .unwrap_or_else(|| process.cwd().to_string_lossy().into_owned()),
                 stdin: spec.stdin,
                 stdin_once: spec.stdin_once,
                 tty: spec.tty,
