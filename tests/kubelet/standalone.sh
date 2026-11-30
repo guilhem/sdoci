@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run in a disposable Linux guest with a running oci-systemd-cri service.
+# Run in a disposable Linux guest with a running cri-sdoci service.
 set -euo pipefail
 test "$(id -u)" = 0 || { echo 'Run as root in the test guest.' >&2; exit 1; }
 socket=${CRI_SOCKET:-/run/systemd-runner/cri.sock}

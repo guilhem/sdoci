@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-runner=${RUNNER:-oci-systemd}
+runner=${RUNNER:-sdoci}
 state=/var/lib/systemd-runner/probe
 image='registry.k8s.io/pause:3.10.2'
 cd "$state"

@@ -328,7 +328,7 @@ impl Runtime {
                 "ExecStart",
                 Value::from(vec![(
                     executable.as_str(),
-                    vec!["oci-systemd-init", launch_config.as_str()],
+                    vec!["sdoci-init", launch_config.as_str()],
                     false,
                 )]),
             ),

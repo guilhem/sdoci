@@ -1,6 +1,6 @@
-# oci-systemd
+# sdoci
 
-Run OCI application containers as systemd services. A Rust application can embed the runtime, an operator can use its command-line client, and a Kubernetes kubelet can connect through the optional CRI v1 server. In all three cases, the host's systemd supervises each container and owns its cgroup. The CLI can exit while the containers continue running.
+Run OCI containers as systemd services. A Rust application can embed the runtime, an operator can use its command-line client, and a Kubernetes kubelet can connect through the optional CRI v1 server. In all three cases, the host's systemd supervises each container and owns its cgroup. The CLI can exit while the containers continue running.
 
 The CLI accepts OCI image references and its own sandbox and container JSON. Integration with the upstream kubelet uses CRI v1 over a Unix socket.
 
@@ -13,10 +13,10 @@ Build the CLI and its static companion from the same checkout. The init binary r
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential containernetworking-plugins skopeo umoci iproute2 util-linux jq
-cargo build --locked --release --manifest-path crates/runtime/Cargo.toml --bin oci-systemd
-cargo rustc --locked --release --manifest-path crates/runtime/Cargo.toml --bin oci-systemd-init -- -C target-feature=+crt-static
-sudo install -Dm755 crates/runtime/target/release/oci-systemd /usr/local/bin/oci-systemd
-sudo install -Dm755 crates/runtime/target/release/oci-systemd-init /usr/local/libexec/oci-systemd-init
+cargo build --locked --release --manifest-path crates/runtime/Cargo.toml --bin sdoci
+cargo rustc --locked --release --manifest-path crates/runtime/Cargo.toml --bin sdoci-init -- -C target-feature=+crt-static
+sudo install -Dm755 crates/runtime/target/release/sdoci /usr/local/bin/sdoci
+sudo install -Dm755 crates/runtime/target/release/sdoci-init /usr/local/libexec/sdoci-init
 sudo install -Dm644 tests/bridge.json /etc/systemd-runner/bridge.json
 sudo sysctl -w net.ipv4.ip_forward=1
 ```
@@ -25,26 +25,26 @@ The install commands assume Cargo's default target directory. Start an HTTP serv
 
 ```sh
 sudo bash tests/probe-direct.sh setup
-sudo oci-systemd exec probe-client wget -qO- http://127.0.0.1:8080/
+sudo sdoci exec probe-client wget -qO- http://127.0.0.1:8080/
 ```
 
 The last command prints `server`. The setup probe also checks separate stdout and stderr, exit code 42, and the server's CRI log. To inspect the running server from a new CLI process, then remove the sandbox and both containers, run these commands.
 
 ```sh
-sudo oci-systemd status probe-server | jq -r .state   # Running
+sudo sdoci status probe-server | jq -r .state   # Running
 sudo bash tests/probe-direct.sh cleanup
 ```
 
 ## Connect a kubelet
 
-Build `oci-systemd-cri` and install its systemd unit to expose the runtime and image services on `/run/systemd-runner/cri.sock`. Only the kubelet path needs this daemon. The Kubernetes guide includes a static Pod you can reach by IP, a kubeadm Deployment that stays reachable by Service DNS after replacement, and the results of selected upstream `critest` cases. [Kubelet setup and test results](tests/kubelet/TESTING.md)
+Build `cri-sdoci` and install its systemd unit to expose the runtime and image services on `/run/systemd-runner/cri.sock`. Only the kubelet path needs this daemon. The Kubernetes guide includes a static Pod you can reach by IP, a kubeadm Deployment that stays reachable by Service DNS after replacement, and the results of selected upstream `critest` cases. [Kubelet setup and test results](tests/kubelet/TESTING.md)
 
 ## Embed the runtime in Rust
 
-The CLI and CRI server both call the `oci-systemd` crate. Its synchronous `Runtime` API persists sandbox, image and container records. An application can reopen the runtime and inspect a container created by another process. This example prints `Running` for the HTTP server above when run before cleanup.
+The CLI and CRI server both call the `sdoci` crate. Its synchronous `Runtime` API persists sandbox, image and container records. An application can reopen the runtime and inspect a container created by another process. This example prints `Running` for the HTTP server above when run before cleanup.
 
 ```rust
-use oci_systemd::{Config, Runtime};
+use sdoci::{Config, Runtime};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::open(Config::default())?;
@@ -55,7 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-To pin the library, record the output of `git rev-parse HEAD` in this checkout. In your Cargo project, set `OCI_SYSTEMD_REV` to that full commit SHA and run `cargo add oci-systemd --git https://github.com/guilhem/oci-systemd.git --rev "$OCI_SYSTEMD_REV"`. Cargo needs Git access to this private repository. Build and install `oci-systemd-init` from the same commit on each node. The default runtime paths require root access. [Rust API and configuration](crates/runtime/src/lib.rs)
+To pin the library, record the output of `git rev-parse HEAD` in this checkout. In your Cargo project, set `SDOCI_REV` to that full commit SHA and run `cargo add sdoci --git https://github.com/guilhem/sdoci.git --rev "$SDOCI_REV"`. Cargo needs Git access to this private repository. Build and install `sdoci-init` from the same commit on each node. The default runtime paths require root access. [Rust API and configuration](crates/runtime/src/lib.rs)
 
 ## Execution profile
 
@@ -64,7 +64,7 @@ To pin the library, record the output of `git rev-parse HEAD` in this checkout. 
 | Image transfer and storage | Skopeo fetches the host platform's image. umoci unpacks it. Containers share the unpacked image by manifest digest. Each container has its own upper layer and can mount its root read-only. |
 | Container supervision | The runtime sends `StartTransientUnit` over D-Bus. systemd mounts the root with `RootMStack=` and applies cgroup and namespace settings. |
 | Pod networking | CNI bridge and host-local IPAM allocate a Pod address. Containers in the sandbox share network and IPC namespaces and have separate PID and mount namespaces. |
-| Application I/O | `oci-systemd-init` is PID 1 inside each container. It starts the application, reaps children, services exec and attach, drains CRI logs and reports the application exit code. |
+| Application I/O | `sdoci-init` is PID 1 inside each container. It starts the application, reaps children, services exec and attach, drains CRI logs and reports the application exit code. |
 
 The runtime stores persistent records in `/var/lib/systemd-runner` and private control sockets and runtime data in `/run/systemd-runner`. The current Kubernetes profile supports ordinary isolated Pods and host networking. Privileged Pods, shared Pod PID namespaces, device passthrough and custom seccomp profiles are outside that profile. [CRI request mapping](crates/cri/src/mapping.rs)
 

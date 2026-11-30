@@ -13,7 +13,7 @@ import time
 
 
 def runner(*args, **kwargs):
-    return subprocess.run(("oci-systemd", *args), check=True, **kwargs)
+    return subprocess.run(("sdoci", *args), check=True, **kwargs)
 
 
 def session(identity, request):

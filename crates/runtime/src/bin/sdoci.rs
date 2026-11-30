@@ -5,7 +5,7 @@ use std::{
     io::{Write, stderr, stdin, stdout},
     time::Duration,
 };
-use oci_systemd::{Auth, Config, Runtime};
+use sdoci::{Auth, Config, Runtime};
 
 fn main() {
     match run() {
@@ -22,7 +22,7 @@ fn run() -> Result<i32> {
     let operation = args.next().unwrap_or_else(|| "help".into());
     if operation == "help" {
         println!(
-            "Usage: oci-systemd pull IMAGE [--auth-stdin] | sandbox JSON | create JSON | start ID | status ID | stats ID | exec ID COMMAND [ARGS...] | stop ID | remove ID | remove-sandbox ID | reopen-log ID"
+            "Usage: sdoci pull IMAGE [--auth-stdin] | sandbox JSON | create JSON | start ID | status ID | stats ID | exec ID COMMAND [ARGS...] | stop ID | remove ID | remove-sandbox ID | reopen-log ID"
         );
         return Ok(0);
     }

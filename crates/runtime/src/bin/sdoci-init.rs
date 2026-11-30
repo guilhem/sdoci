@@ -1,5 +1,5 @@
 fn main() {
-    match oci_systemd::launch() {
+    match sdoci::launch() {
         Ok(status) => std::process::exit(status),
         Err(error) => {
             eprintln!("{error:#}");

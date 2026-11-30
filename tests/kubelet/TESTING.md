@@ -1,15 +1,15 @@
-# Run the upstream kubelet against oci-systemd
+# Run the upstream kubelet against sdoci
 
-These fixtures exercise Kubernetes v1.36.6 through the Unix CRI endpoint. Prepare a disposable Linux guest with the static `oci-systemd-init` launcher, systemd 261, the bridge and host-local CNI plugins, and the repository's bridge configuration. Follow the setup in the [runtime guide](../../README.md). The static Pod test needs BusyBox access from Docker Hub. The full control plane also needs access to registry.k8s.io. The kubeadm path needs two CPUs, at least 2 GB RAM and disk space for images and etcd.
+These fixtures exercise Kubernetes v1.36.6 through the Unix CRI endpoint. Prepare a disposable Linux guest with the static `sdoci-init` launcher, systemd 261, the bridge and host-local CNI plugins, and the repository's bridge configuration. Follow the setup in the [runtime guide](../../README.md). The static Pod test needs BusyBox access from Docker Hub. The full control plane also needs access to registry.k8s.io. The kubeadm path needs two CPUs, at least 2 GB RAM and disk space for images and etcd.
 
 From the repository root, install the daemon and enable its systemd unit. The socket defaults to `/run/systemd-runner/cri.sock`. The runtime and image services share this socket. Keep the service running for both tests.
 
 ```sh
 cargo build --locked --release --manifest-path crates/cri/Cargo.toml
-sudo install -m755 crates/cri/target/release/oci-systemd-cri /usr/local/bin/
-sudo install -m644 tests/kubelet/oci-systemd-cri.service /etc/systemd/system/
+sudo install -m755 crates/cri/target/release/cri-sdoci /usr/local/bin/
+sudo install -m644 tests/kubelet/cri-sdoci.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now oci-systemd-cri
+sudo systemctl enable --now cri-sdoci
 ```
 
 The build command assumes Cargo's default target directory. Install kubelet v1.36.6, crictl v1.36.0, jq and curl in the guest. Check the socket before starting a kubelet.
@@ -61,11 +61,11 @@ The runtime reads container CPU time, memory usage and working set from cgroup v
 Use the official `critest v1.36.0` binary. Its suite may create and delete runtime objects. A second daemon can run alongside kubelet with a separate state directory, run directory and socket. Its default slice must match the suite's requested `/test.slice`. The default CNI subnet can be shared with the first daemon because host-local IPAM allocates addresses per sandbox.
 
 ```sh
-sudo systemd-run --unit=oci-systemd-critest \
+sudo systemd-run --unit=sdoci-critest \
   --setenv=SYSTEMD_RUNNER_STATE_DIR=/var/lib/systemd-runner-critest \
   --setenv=SYSTEMD_RUNNER_RUN_DIR=/run/systemd-runner-critest \
   --setenv=SYSTEMD_RUNNER_SLICE=test.slice \
-  /usr/local/bin/oci-systemd-cri
+  /usr/local/bin/cri-sdoci
 endpoint=unix:///run/systemd-runner-critest/cri.sock
 sudo crictl --runtime-endpoint="$endpoint" version
 focus='Runtime info|Idempotence|PodSandbox runtime should support basic operations|Streaming runtime should support streaming interfaces|Networking runtime should support networking runtime should support (DNS config|set hostname|port mapping with only container port)'
@@ -82,7 +82,7 @@ sudo critest --runtime-endpoint="$endpoint" --image-endpoint="$endpoint" \
   --websocket-exec --websocket-attach --websocket-portforward \
   --ginkgo.focus='Streaming runtime should support streaming interfaces|Container runtime should support log' \
   --ginkgo.seed=36 --ginkgo.v --ginkgo.no-color
-sudo systemctl stop oci-systemd-critest.service
+sudo systemctl stop sdoci-critest.service
 ```
 
 Six of seven assertions passed on that selection, including direct WebSocket exec, attach and port forwarding plus creating and reopening CRI logs. The same host-network fixture failed. The results cover overlapping cases. [Default transport results](evidence/critest-v1.36.0.txt) · [WebSocket and logging results](evidence/critest-websocket-v1.36.0.txt).

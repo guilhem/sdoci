@@ -52,11 +52,11 @@ if [[ -n ${REGISTRY_PROBE_CLIENT:-} ]]; then
     "$REGISTRY_PROBE_CLIENT" "$image" "$work/auth.json"
     exit
 fi
-if oci-systemd pull "$image" >"$work/unauthorized.log" 2>&1; then
+if sdoci pull "$image" >"$work/unauthorized.log" 2>&1; then
     echo 'The private image pulled without credentials.' >&2
     exit 1
 fi
 grep -Eqi '(unauthorized|authentication required)' "$work/unauthorized.log"
-oci-systemd pull "$image" --auth-stdin < "$work/credentials.json" | \
+sdoci pull "$image" --auth-stdin < "$work/credentials.json" | \
     jq -e --arg image "$image" '.tags | index($image) != null'
 printf '%s\n' 'OCI registry rejected an anonymous transfer and accepted the authenticated runtime pull over TLS.'

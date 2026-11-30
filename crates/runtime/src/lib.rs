@@ -32,7 +32,7 @@ impl Default for Config {
         Self {
             state_dir: "/var/lib/systemd-runner".into(),
             run_dir: "/run/systemd-runner".into(),
-            launcher: "/usr/local/libexec/oci-systemd-init".into(),
+            launcher: "/usr/local/libexec/sdoci-init".into(),
             cni_bin: if Path::new("/opt/cni/bin/bridge").is_file() {
                 "/opt/cni/bin".into()
             } else {

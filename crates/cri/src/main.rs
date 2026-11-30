@@ -10,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use oci_systemd::{Config, Runtime};
+use sdoci::{Config, Runtime};
 use tokio::net::{TcpListener, UnixListener, UnixStream};
 use tokio_stream::wrappers::UnixListenerStream;
 use tonic::transport::Server;

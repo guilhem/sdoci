@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use oci_systemd as core;
+use sdoci as core;
 use tokio::sync::Semaphore;
 use tonic::{Request, Response, Status};
 type Rpc<T> = Result<Response<T>, Status>;
@@ -259,7 +259,7 @@ impl pb::runtime_service_server::RuntimeService for Adapter {
     async fn version(&self, _: Request<VersionRequest>) -> Rpc<VersionResponse> {
         response(VersionResponse {
             version: "0.1.0".into(),
-            runtime_name: "oci-systemd".into(),
+            runtime_name: "sdoci".into(),
             runtime_version: env!("CARGO_PKG_VERSION").into(),
             runtime_api_version: "v1".into(),
         })

@@ -1,5 +1,5 @@
 [Unit]
-Description=Kubelet for the OCI on systemd kubeadm experiment
+Description=Kubelet for the sdoci kubeadm experiment
 Wants=network-online.target
 After=network-online.target
 

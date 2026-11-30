@@ -3,7 +3,7 @@ use std::{
     collections::HashMap,
     path::{Component, Path, PathBuf},
 };
-use oci_systemd as core;
+use sdoci as core;
 use tonic::Status;
 
 pub type Result<T> = std::result::Result<T, Status>;

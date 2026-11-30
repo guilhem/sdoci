@@ -1,5 +1,5 @@
 [Unit]
-Description=Upstream kube-proxy for the OCI on systemd kubeadm experiment
+Description=Upstream kube-proxy for the sdoci kubeadm experiment
 After=network-online.target kubelet.service
 Wants=network-online.target
 

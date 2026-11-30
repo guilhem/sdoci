@@ -6,7 +6,7 @@ kubeadm version -o short | grep -Fx v1.36.6
 kubectl get --raw='/readyz' | grep -Fx ok
 node=$(kubectl get nodes -o json | jq -er 'select(.items|length==1) | .items[0].metadata.name')
 kubectl wait --for=condition=Ready "node/$node" --timeout=180s
-kubectl get "node/$node" -o json | jq -e '.status.nodeInfo.containerRuntimeVersion | startswith("oci-systemd://")' >/dev/null
+kubectl get "node/$node" -o json | jq -e '.status.nodeInfo.containerRuntimeVersion | startswith("sdoci://")' >/dev/null
 for component in kube-apiserver kube-controller-manager kube-scheduler etcd; do
   kubectl -n kube-system wait --for=condition=Ready "pod/$component-$node" --timeout=180s
 done

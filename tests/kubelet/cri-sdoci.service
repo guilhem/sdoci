@@ -1,11 +1,11 @@
 [Unit]
-Description=Kubernetes CRI for OCI on systemd
+Description=Kubernetes CRI for sdoci
 After=network-online.target
 Wants=network-online.target
 Before=kubelet.service
 
 [Service]
-ExecStart=/usr/local/bin/oci-systemd-cri
+ExecStart=/usr/local/bin/cri-sdoci
 Restart=on-failure
 RestartSec=2
 
