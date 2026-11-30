@@ -1,8 +1,8 @@
 # sdoci
 
-Run OCI containers as systemd services. A Rust application can embed the runtime, an operator can use its command-line client, and a Kubernetes kubelet can connect through the optional CRI v1 server. In all three cases, the host's systemd supervises each container and owns its cgroup. The CLI can exit while the containers continue running.
+Run OCI containers as systemd services. Use `sdoci` from the command line or embed the runtime in a Rust application. The host's systemd supervises each container and owns its cgroup. The CLI can exit while the containers continue running.
 
-The CLI accepts OCI image references and its own sandbox and container JSON. Integration with the upstream kubelet uses CRI v1 over a Unix socket.
+The CLI accepts OCI image references and its own sandbox and container JSON. Kubernetes operators can connect a kubelet through a separate CRI v1 adapter. [cri-sdoci](https://github.com/guilhem/cri-sdoci)
 
 ## Run two containers on one node
 
@@ -13,10 +13,10 @@ Build the CLI and its static companion from the same checkout. The init binary r
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential containernetworking-plugins skopeo umoci iproute2 util-linux jq
-cargo build --locked --release --manifest-path crates/runtime/Cargo.toml --bin sdoci
-cargo rustc --locked --release --manifest-path crates/runtime/Cargo.toml --bin sdoci-init -- -C target-feature=+crt-static
-sudo install -Dm755 crates/runtime/target/release/sdoci /usr/local/bin/sdoci
-sudo install -Dm755 crates/runtime/target/release/sdoci-init /usr/local/libexec/sdoci-init
+cargo build --locked --release --bin sdoci
+cargo rustc --locked --release --bin sdoci-init -- -C target-feature=+crt-static
+sudo install -Dm755 target/release/sdoci /usr/local/bin/sdoci
+sudo install -Dm755 target/release/sdoci-init /usr/local/libexec/sdoci-init
 sudo install -Dm644 tests/bridge.json /etc/systemd-runner/bridge.json
 sudo sysctl -w net.ipv4.ip_forward=1
 ```
@@ -37,7 +37,7 @@ sudo bash tests/probe-direct.sh cleanup
 
 ## Connect a kubelet
 
-Build `cri-sdoci` and install its systemd unit to expose the runtime and image services on `/run/systemd-runner/cri.sock`. Only the kubelet path needs this daemon. The Kubernetes guide includes a static Pod you can reach by IP, a kubeadm Deployment that stays reachable by Service DNS after replacement, and the results of selected upstream `critest` cases. [Kubelet setup and test results](tests/kubelet/TESTING.md)
+The private `cri-sdoci` repository supplies the adapter and its systemd unit. The adapter exposes runtime and image services on `/run/systemd-runner/cri.sock`. Its Kubernetes fixtures include a static Pod you can reach by IP, a kubeadm Deployment that stays reachable by Service DNS after replacement, and the results of selected upstream `critest` cases. [Kubelet setup and test results](https://github.com/guilhem/cri-sdoci)
 
 ## Embed the runtime in Rust
 
@@ -55,7 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-To pin the library, record the output of `git rev-parse HEAD` in this checkout. In your Cargo project, set `SDOCI_REV` to that full commit SHA and run `cargo add sdoci --git https://github.com/guilhem/sdoci.git --rev "$SDOCI_REV"`. Cargo needs Git access to this private repository. Build and install `sdoci-init` from the same commit on each node. The default runtime paths require root access. [Rust API and configuration](crates/runtime/src/lib.rs)
+To pin the library, record the output of `git rev-parse HEAD` in this checkout. In your Cargo project, set `SDOCI_REV` to that full commit SHA and run `cargo add sdoci --git https://github.com/guilhem/sdoci.git --rev "$SDOCI_REV"`. Cargo needs Git access to this private repository. Build and install `sdoci-init` from the same commit on each node. The default runtime paths require root access. [Rust API and configuration](src/lib.rs)
 
 ## Execution profile
 
@@ -66,17 +66,16 @@ To pin the library, record the output of `git rev-parse HEAD` in this checkout. 
 | Pod networking | CNI bridge and host-local IPAM allocate a Pod address. Containers in the sandbox share network and IPC namespaces and have separate PID and mount namespaces. |
 | Application I/O | `sdoci-init` is PID 1 inside each container. It starts the application, reaps children, services exec and attach, drains CRI logs and reports the application exit code. |
 
-The runtime stores persistent records in `/var/lib/systemd-runner` and private control sockets and runtime data in `/run/systemd-runner`. The current Kubernetes profile supports ordinary isolated Pods and host networking. Privileged Pods, shared Pod PID namespaces, device passthrough and custom seccomp profiles are outside that profile. [CRI request mapping](crates/cri/src/mapping.rs)
+The runtime stores persistent records in `/var/lib/systemd-runner` and private control sockets and runtime data in `/run/systemd-runner`. The current Kubernetes profile supports ordinary isolated Pods and host networking. Privileged Pods, shared Pod PID namespaces, device passthrough and custom seccomp profiles are outside that profile. [Kubernetes adapter](https://github.com/guilhem/cri-sdoci)
 
 The single-node Kubernetes study measured the cost of two standalone containers and compared the full Rūsternetes stack across paired cold boots. Its tables report the measured processes, guest RAM and CPU for each workload. [Memory results and measurement method](https://github.com/guilhem/kubernetes-single-node/blob/0ef400e1531cabd705a95a5422a0570f7ef1c2be/results/systemd/RESULTS.md)
 
 ## Verify changes
 
-The crates have independent manifests and lockfiles. These tests run without starting containers.
+Run the Rust tests from the repository root. They run without starting containers.
 
 ```sh
-cargo test --locked --manifest-path crates/runtime/Cargo.toml
-cargo test --locked --manifest-path crates/cri/Cargo.toml
+cargo test --locked
 ```
 
 For live checks, run the following sequence in the prepared VM. It checks shell-free exec as a non-root user, a read-only filesystem with a writable mount, namespace isolation, attach, log rotation and terminal resizing. The exec probe also pulls an image from `registry.k8s.io`.
